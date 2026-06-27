@@ -118,7 +118,8 @@
         "NOTE": "Escolha o esquema de cores para a interface do seu Chatwoot.",
         "THEME_ORIGINAL": "Azul Original",
         "THEME_VIPER": "Marrom Viper",
-        "THEME_GLOW": "Glow Personalizado"
+        "THEME_GLOW": "Glow Personalizado",
+        "CUSTOM": "Cor personalizada"
       },
       "WAITING_CONVERSATIONS_SECTION": {
         "TITLE": "Conversas aguardando",

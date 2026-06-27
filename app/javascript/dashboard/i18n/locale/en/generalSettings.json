@@ -118,7 +118,8 @@
         "NOTE": "Choose the accent color scheme for your Chatwoot interface.",
         "THEME_ORIGINAL": "Original Blue",
         "THEME_VIPER": "Viper Brown",
-        "THEME_GLOW": "Custom Glow"
+        "THEME_GLOW": "Custom Glow",
+        "CUSTOM": "Custom color"
       },
       "WAITING_CONVERSATIONS_SECTION": {
         "TITLE": "Waiting conversations",
