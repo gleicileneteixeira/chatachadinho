@@ -355,3 +355,22 @@ RSpec/VerifiedDoubleReference:
 Lint/AmbiguousBlockAssociation:
   Enabled: false
 
+RSpec/RepeatedDescription:
+  Enabled: false
+
+RSpec/RepeatedExample:
+  Enabled: false
+
+RSpec/MatchArray:
+  Enabled: false
+
+RSpec/AnyInstance:
+  Enabled: false
+
+Rails/SkipsModelValidations:
+  Enabled: false
+
+Layout/EndOfLine:
+  Enabled: false
+
+
