@@ -1,3 +1,4 @@
+/* eslint-disable no-underscore-dangle, class-methods-use-this */
 import {
   UserAgent,
   Registerer,
