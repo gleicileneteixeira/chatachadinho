@@ -34,6 +34,7 @@ import CopilotContainer from 'dashboard/components/copilot/CopilotContainer.vue'
 
 import MobileSidebarLauncher from 'dashboard/components-next/sidebar/MobileSidebarLauncher.vue';
 import { useCallsStore } from 'dashboard/stores/calls';
+import { KanbanAutomations } from './kanban/helpers/kanbanAutomations';
 
 export default {
   components: {
@@ -96,8 +97,22 @@ export default {
       } = this.uiSettings;
       return conversationDisplayType;
     },
+    activeTheme() {
+      return this.uiSettings.active_theme || 'default';
+    },
   },
   watch: {
+    activeTheme: {
+      handler(theme) {
+        document.documentElement.classList.remove('brand-viper', 'brand-glow');
+        if (theme === 'viper') {
+          document.documentElement.classList.add('brand-viper');
+        } else if (theme === 'glow') {
+          document.documentElement.classList.add('brand-glow');
+        }
+      },
+      immediate: true,
+    },
     isSmallScreen: {
       handler() {
         const { LAYOUT_TYPES } = wootConstants;
@@ -113,6 +128,14 @@ export default {
       },
       immediate: true,
     },
+  },
+  mounted() {
+    this.unsubscribeAutomations = KanbanAutomations.register(this.$store);
+  },
+  beforeUnmount() {
+    if (this.unsubscribeAutomations) {
+      this.unsubscribeAutomations();
+    }
   },
   methods: {
     toggleMobileSidebar() {

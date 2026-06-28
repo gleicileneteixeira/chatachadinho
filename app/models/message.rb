@@ -156,11 +156,11 @@ class Message < ApplicationRecord
     data = attributes.symbolize_keys.merge(
       created_at: created_at.to_i,
       message_type: message_type_before_type_cast,
-      conversation_id: conversation&.display_id,
+      conversation_id: conversation&.display_id || conversation&.reload&.display_id,
       conversation: conversation.present? ? conversation_push_event_data : nil
     )
     data[:echo_id] = echo_id if echo_id.present?
-    data[:attachments] = attachments.map(&:push_event_data) if attachments.present?
+    data[:attachments] = attachments.map(&:push_event_data).compact
     merge_sender_attributes(data)
   end
 
@@ -172,6 +172,7 @@ class Message < ApplicationRecord
       group_title: conversation.group_title,
       unread_count: conversation.unread_incoming_messages.count,
       last_activity_at: conversation.last_activity_at.to_i,
+      waiting_since: conversation.waiting_since.to_i,
       contact_inbox: { source_id: conversation.contact_inbox.source_id }
     }
   end
@@ -370,25 +371,30 @@ class Message < ApplicationRecord
   end
 
   def update_waiting_since
-    clear_waiting_since_on_outgoing_response if conversation.waiting_since.present? && !private
+    clear_waiting_since_on_response if conversation.waiting_since.present? && !private
     set_waiting_since_on_incoming_message
   end
 
-  def clear_waiting_since_on_outgoing_response
-    if human_response?
-      Rails.configuration.dispatcher.dispatch(
-        REPLY_CREATED, Time.zone.now, waiting_since: conversation.waiting_since, message: self
-      )
-      conversation.update(waiting_since: nil)
-      return
-    end
+  def clear_waiting_since_on_response
+    return if conversation.blank?
+    return unless outgoing? || template? || content_attributes['external_echo'].present?
+    # Clear waiting_since for ANY outgoing message to ensure the 'Waiting' tab is updated
+    conversation.update(waiting_since: nil) unless preserve_waiting_since
 
-    # Bot responses also clear waiting_since (simpler than checking on next customer message)
-    conversation.update(waiting_since: nil) if bot_response? && !preserve_waiting_since
+    return unless human_response?
+
+    Rails.configuration.dispatcher.dispatch(
+      REPLY_CREATED, Time.zone.now, waiting_since: conversation.waiting_since, message: self
+    )
   end
 
   def set_waiting_since_on_incoming_message
+    return if conversation.blank?
+
     # Set waiting_since when customer sends a message (if currently blank)
+    # Exclude external echoes (replies from phone) from setting waiting_since
+    return if content_attributes['external_echo'].present?
+
     conversation.update(waiting_since: created_at) if incoming? && conversation.waiting_since.blank?
   end
 
@@ -397,15 +403,14 @@ class Message < ApplicationRecord
     # if automation rule id is present, it's not a human response
     # if campaign id is present, it's not a human response
     # external echo messages are responses sent from the native app (WhatsApp Business, Instagram)
-    outgoing? &&
+    (outgoing? || template? || content_attributes['external_echo'].present?) &&
       content_attributes['automation_rule_id'].blank? &&
-      additional_attributes['campaign_id'].blank? &&
       (sender.is_a?(User) || content_attributes['external_echo'].present?)
   end
 
   def bot_response?
     # Check if this is a response from AgentBot or Captain::Assistant
-    outgoing? && sender_type.in?(['AgentBot', 'Captain::Assistant'])
+    (outgoing? || template?) && sender_type.in?(['AgentBot', 'Captain::Assistant'])
   end
 
   def dispatch_create_events

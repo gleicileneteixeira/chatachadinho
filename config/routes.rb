@@ -241,6 +241,7 @@ Rails.application.routes.draw do
               resources :labels, only: [:create, :index]
               resources :notes
               get :attachments, to: 'attachments#index'
+              resources :contact_reminders
               post :call, on: :member, to: 'calls#create' if ChatwootApp.enterprise?
               post :call, on: :collection, to: 'calls#create_from_phone' if ChatwootApp.enterprise?
             end
